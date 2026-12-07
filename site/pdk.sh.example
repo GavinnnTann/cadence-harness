@@ -1,0 +1,72 @@
+# site/pdk.sh - the PDK profile: every process-specific value the flow uses.
+# `c2v init` copies this template to site/pdk.sh (git-ignored).
+# Fill it in from `c2v discover` (site/discovery.txt), or ask your agent to
+# ("set up the PDK profile" - see docs/pdk-profile.md). `c2v doctor` checks
+# that every path exists. A worked example: site/examples/ams_c35b3/pdk.sh.
+#
+# Bash syntax: sourced on the server. Lists are space-separated. $VARS from
+# the server's login environment (e.g. a kit's $XYZ_DIR) may be used.
+
+# --- standard-cell views (Genus, Innovus, Xcelium) -----------------------------
+PDK_LIB_SYN=""        # .lib for synthesis (typical); defaults to PDK_LIB_SLOW
+PDK_LIB_SLOW=""       # .lib(s) for setup analysis (slow / worst corner)   REQUIRED
+PDK_LIB_FAST=""       # .lib(s) for hold analysis (fast / best corner)
+PDK_LEF=""            # technology LEF first, then the cell LEF(s)          REQUIRED
+PDK_QRC_TECH=""       # qrcTechFile for Innovus RC extraction ...
+PDK_CAP_TABLE=""      # ... or a cap table if there is no QRC file
+PDK_VERILOG=""        # cell simulation models (+ UDP file) for gate-level sim
+PDK_DONT_USE=""       # cells the tools must not use (globs ok)
+
+# --- physical (Innovus) -------------------------------------------------------
+PDK_SITE=""                     # core site name from the cell LEF         REQUIRED
+PDK_ROUTING_LAYERS=""           # routing layers bottom to top, e.g. "M1 M2 M3"  REQUIRED
+PDK_POWER_NET=VDD               # the block's supply nets
+PDK_GROUND_NET=VSS
+PDK_CELL_POWER_PINS="VDD"       # supply pin names inside the cells (vdd!, VPWR, ...)
+PDK_CELL_GROUND_PINS="VSS"
+PDK_CORE_MARGIN=15              # um between die and core: holds the power ring
+PDK_RING_LAYERS=""              # "<horizontal> <vertical>", default: first two routing layers
+PDK_RING_WIDTH=3
+PDK_RING_SPACING=1
+PDK_RING_OFFSET=1
+PDK_STRIPE_PITCH=0              # um between vertical power stripes; 0 = ring only
+PDK_STRIPE_LAYER=""
+PDK_PIN_LAYER_LR=""             # pin layer on the left/right edges (a horizontal layer)
+PDK_PIN_LAYER_TB=""             # pin layer on the top/bottom edges (a vertical layer)
+PDK_ENDCAP=""                   # end-cap cell, if the kit needs them
+PDK_CTS_BUFFERS=""              # clock buffers for CTS (empty: Innovus chooses)
+PDK_CTS_INVERTERS=""
+PDK_CTS_LAYERS=""               # "<bottom> <top>" preferred clock layers
+PDK_SIGNAL_BOTTOM_LAYER=""      # prefer signals above this layer (optional)
+PDK_FILLERS=""                  # filler cells, largest first
+PDK_LVS_PHYS_CELLS=""           # physical-only cells that hold devices (e.g. some fillers): kept in the LVS netlist
+PDK_LEF_VERSION=5.8
+
+# --- Virtuoso (oa stage) --------------------------------------------------------
+PDK_CDS_LIB=""                  # a kit cds.lib to include (optional)
+PDK_OA_LIBS=""                  # extra libraries: "NAME=/path NAME2=/path2"
+PDK_TECH_LIB=""                 # the technology library def2oa attaches to
+PDK_CELL_LIB=""                 # the standard-cell OA library (layout, abstract, symbol, schematic views)
+PDK_LAYERMAP=""                 # strmout layer map
+PDK_PIN_LABELS=""               # "<metal>:<label layer>:<label purpose> ...", e.g. "M1:M1:pin M2:M2:pin"
+PDK_SUPPLY_PIN_LAYER=""         # where supply pins are made (a ring layer)
+PDK_PIN_LABEL_HEIGHT=0.6
+PDK_IHDL_POWER=""               # ihdl power/ground net names; default: first cell supply pins
+PDK_IHDL_GROUND=""
+
+# --- sign-off (lvs, drc, pex stages; PVS and Quantus) ----------------------------
+PDK_CDL_VIEWS="auCdl schematic" # views si descends through when netlisting to CDL
+PDK_LVS_RENAME=""               # CDL supply renames, "from=to ...", e.g. "vdd!=VDD gnd!=VSS"
+PDK_LVS_DECK=""                 # the kit's PVS LVS rules
+PDK_DRC_DECK=""                 # the kit's PVS DRC rules
+PDK_LVS_PRE=""                  # optional file of PVS lines placed before the LVS deck include
+PDK_DRC_PRE=""                  # optional file of PVS lines placed before the DRC deck include
+PDK_DRC_WAIVE=""                # regexes of DRC rule names that are not errors for a block (density etc.)
+PDK_QRC_DIR=""                  # Quantus technology folder (holds qrcTechFile and RCX*INIT)
+PDK_QRC_MERGE_OPTS=""           # options the kit repeats that Quantus wants once (see flow/py/qrc_merge_opt.py)
+
+# --- Spectre (spectre stage) -----------------------------------------------------
+PDK_SPECTRE_INCLUDES=""         # model includes in order, separated by "|", e.g. "/m/a.scs|/m/b.scs section=tt"
+PDK_SUPPLY_VOLTAGE=""           # nominal VDD in volts
+PDK_SPECTRE_MODEL_MAP=""        # LVS/extraction device names -> Spectre model names, "nmos4=nch pmos4=pch"
+PDK_SPECTRE_DROP_MODELS=""      # device models to leave out of simulation (e.g. well diodes)

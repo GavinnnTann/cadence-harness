@@ -1,0 +1,15 @@
+# Your site: server alias, PDK paths, discovery output. Only the templates
+# and the worked examples are tracked.
+site/*
+!site/README.md
+!site/*.example
+!site/examples/
+
+# Everything the tools write (pulled home by `c2v pull`).
+designs/*/build/
+
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.mcp.local.json

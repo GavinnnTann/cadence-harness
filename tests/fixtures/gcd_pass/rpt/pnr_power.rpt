@@ -1,0 +1,13 @@
+Total Power 
+Total Internal Power:        0.44507555 	   64.5221%
+Total Switching Power:       0.24442969 	   35.4347%
+Total Leakage Power:         0.00029792 	    0.0432%
+Total Power:                 0.68980316 
+Group                           Internal   Switching     Leakage       Total  Percentage 
+Total                             0.4451      0.2444   0.0002979      0.6898         100 
+Rail                  Voltage   Internal   Switching     Leakage       Total  Percentage 
+*          Total Cap:      4.50193e-12 F
+*          Total instances in design:    94
+*          Total instances in design with no power:     0
+*          Total instances in design with no activity:     0
+*          Total Fillers and Decap:     0

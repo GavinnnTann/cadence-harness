@@ -1,0 +1,17 @@
+{
+  "files.eol": "\n",
+  "files.associations": {
+    "*.il": "skill",
+    "*.sdc": "tcl",
+    "*.pvl": "plaintext",
+    "design.sh": "shellscript",
+    "c2v": "shellscript"
+  },
+  "files.exclude": {
+    "**/__pycache__": true
+  },
+  "search.exclude": {
+    "designs/*/build/**": true
+  },
+  "terminal.integrated.defaultProfile.windows": "Git Bash"
+}

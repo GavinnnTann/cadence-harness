@@ -1,0 +1,6 @@
+# Local (your machine) only - the server needs nothing beyond its Cadence tools
+# and the Python 3 it already has.
+mcp>=1.2          # the MCP server (mcp/c2v_mcp.py); Python 3.10+
+matplotlib>=3.5   # tools/c2v_wave.py
+pytest>=7         # tests/
+# klayout         # optional: tools/c2v_gds.py (local GDS preview)

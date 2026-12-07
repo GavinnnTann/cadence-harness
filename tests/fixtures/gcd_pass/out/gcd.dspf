@@ -1,0 +1,41 @@
+* Synthetic DSPF in Quantus's line format (values invented, not from any kit)
+Rr0 Xu0/net0 Xu0/net0#0 0.100 $metal1
+Rr1 Xu1/net1 Xu1/net1#1 0.101 $metal1
+Rr2 Xu2/net2 Xu2/net2#2 0.102 $metal1
+Rr3 Xu3/net3 Xu3/net3#3 0.103 $metal1
+Rr4 Xu4/net4 Xu4/net4#4 0.104 $metal1
+Rr5 Xu5/net5 Xu5/net5#5 0.105 $metal1
+Rr6 Xu6/net6 Xu6/net6#6 0.106 $metal1
+Rr7 Xu7/net7 Xu7/net7#7 0.107 $metal1
+Rr8 Xu8/net8 Xu8/net8#8 0.108 $metal1
+Rr9 Xu9/net9 Xu9/net9#9 0.109 $metal1
+Rr10 Xu10/net10 Xu10/net10#10 0.110 $metal1
+Rr11 Xu11/net11 Xu11/net11#11 0.111 $metal1
+Rr12 Xu12/net12 Xu12/net12#12 0.112 $metal1
+Rr13 Xu13/net13 Xu13/net13#13 0.113 $metal1
+Rr14 Xu14/net14 Xu14/net14#14 0.114 $metal1
+Rr15 Xu15/net15 Xu15/net15#15 0.115 $metal1
+Rr16 Xu16/net16 Xu16/net16#16 0.116 $metal1
+Rr17 Xu17/net17 Xu17/net17#17 0.117 $metal1
+Rr18 Xu18/net18 Xu18/net18#18 0.118 $metal1
+Rr19 Xu19/net19 Xu19/net19#19 0.119 $metal1
+Cc0 Xu0/net0#0 Xu1/net1 1.5e-16
+Cc1 Xu1/net1#1 Xu2/net2 1.5e-16
+Cc2 Xu2/net2#2 Xu3/net3 1.5e-16
+Cc3 Xu3/net3#3 Xu4/net4 1.5e-16
+Cc4 Xu4/net4#4 Xu5/net5 1.5e-16
+Cc5 Xu5/net5#5 Xu6/net6 1.5e-16
+Cc6 Xu6/net6#6 Xu7/net7 1.5e-16
+Cc7 Xu7/net7#7 Xu8/net8 1.5e-16
+Cc8 Xu8/net8#8 Xu9/net9 1.5e-16
+Cc9 Xu9/net9#9 Xu10/net10 1.5e-16
+Cc10 Xu10/net10#10 Xu11/net11 1.5e-16
+Cc11 Xu11/net11#11 Xu12/net12 1.5e-16
+Cc12 Xu12/net12#12 Xu13/net13 1.5e-16
+Cc13 Xu13/net13#13 Xu14/net14 1.5e-16
+Cc14 Xu14/net14#14 Xu15/net15 1.5e-16
+Cc15 Xu15/net15#15 Xu16/net16 1.5e-16
+Cc16 Xu16/net16#16 Xu17/net17 1.5e-16
+Cc17 Xu17/net17#17 Xu18/net18 1.5e-16
+Cc18 Xu18/net18#18 Xu19/net19 1.5e-16
+Cc19 Xu19/net19#19 Xu20/net20 1.5e-16

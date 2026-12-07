@@ -1,0 +1,401 @@
+#!/usr/bin/env bash
+# c2v - the bridge between this repository (your laptop, VS Code, your agent)
+# and a Cadence server you reach over SSH.
+#
+# Every command runs from your machine. The server only ever sees:
+#   ~/$C2V_REMOTE/flow/            the flow scripts (pushed)
+#   ~/$C2V_REMOTE/site/            your site and PDK profile (pushed)
+#   ~/$C2V_REMOTE/designs/<name>/  each design's sources (pushed); its build/
+#                                  folder holds everything the tools write
+#
+# Run `c2v help` for the commands. Configuration: site/site.env.
+set -euo pipefail
+
+C2V_VERSION=0.1.0
+ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+MARK=__C2V_PAYLOAD_7f3a9c__
+STAGES="sim_rtl syn sim_syn pnr sim_pnr snap oa lvs drc pex spectre"
+
+die()  { echo "c2v: $*" >&2; exit 1; }
+note() { echo "c2v: $*" >&2; }
+
+usage() {
+  cat <<EOF
+c2v $C2V_VERSION - drive a Cadence server from this repository
+
+Setup
+  c2v init                      create site/site.env and site/pdk.sh from the templates
+  c2v doctor                    check local tools, SSH, the server's tools and the PDK profile
+  c2v discover [dir...]         survey the server's tools and PDKs -> site/discovery.txt
+
+Designs
+  c2v new <design>              scaffold designs/<design> from the template
+  c2v list                      the designs here and on the server
+
+Running (each also pushes the sources first, unless --no-push)
+  c2v push [design...]          send flow/, site/ and the designs' sources (never build/)
+  c2v run <design> <stage...> [NAME=value...]
+                                start stages on the server, detached; returns at once.
+                                NAME=value overrides a setting for this run only
+        stages: $STAGES
+        groups: all (sim_rtl..pex, with snap), front (sim_rtl syn sim_syn), impl (syn..sim_pnr),
+                signoff (oa lvs drc pex)
+  c2v status <design> [--json]  each stage's verdict, and whether a job is running
+  c2v wait <design> [seconds]   block until the job ends (default 540 s), then status
+  c2v log <design> <stage|job> [lines] [grep-pattern]
+                                the end of a stage's log, optionally filtered
+  c2v stop <design>             kill the running job
+  c2v pull <design> [--out] [--wave] [path...]
+                                bring build/{status,rpt,log,img} home (+ outputs, waves)
+  c2v clean <design> [stage]    delete the server's build/ (or one stage's work)
+
+Escape hatch
+  c2v sh '<command>'            run a bash command on the server, in ~/\$C2V_REMOTE
+
+Config is read from site/site.env (C2V_HOST, C2V_REMOTE, ...). Environment
+variables of the same names override it.
+EOF
+}
+
+# --- configuration --------------------------------------------------------
+
+load_site() {
+  local f="$ROOT/site/site.env"
+  [ -f "$f" ] || die "no site/site.env - run 'c2v init', then edit it (see site/README.md)"
+  # Environment variables win over the file.
+  local h=${C2V_HOST:-} r=${C2V_REMOTE:-}
+  set -a; # shellcheck source=/dev/null
+  . "$f"; set +a
+  [ -n "$h" ] && C2V_HOST=$h
+  [ -n "$r" ] && C2V_REMOTE=$r
+  [ -n "${C2V_HOST:-}" ]   || die "set C2V_HOST in site/site.env (an alias from ~/.ssh/config)"
+  [ -n "${C2V_REMOTE:-}" ] || die "set C2V_REMOTE in site/site.env (a folder under your home on the server)"
+  case $C2V_REMOTE in
+    *' '*|/*|*..*|~*) die "C2V_REMOTE='$C2V_REMOTE': give a space-free path relative to your home (Genus and Innovus break on spaces)";;
+  esac
+  SSH=(ssh -o BatchMode=yes -o ConnectTimeout="${C2V_SSH_TIMEOUT:-20}" -o ServerAliveInterval=30 "$C2V_HOST")
+}
+
+check_design() {
+  local d=$1
+  [[ $d =~ ^[A-Za-z][A-Za-z0-9_]*$ ]] || die "design name '$d': letters, digits and _ only, starting with a letter"
+  [ -f "$ROOT/designs/$d/design.sh" ] || die "no designs/$d/design.sh (create one with: c2v new $d)"
+}
+
+# Run a bash script (stdin) on the server inside ~/$C2V_REMOTE. Only what the
+# script prints after the marker comes back, so login banners and MOTDs from
+# .cshrc/.bashrc never reach the caller. Exit status is the script's.
+remote() {
+  local status
+  { printf 'mkdir -p "$HOME/%s" && cd "$HOME/%s" || exit 97\n' "$C2V_REMOTE" "$C2V_REMOTE"
+    printf 'echo %s\n' "$MARK"
+    cat
+  } | "${SSH[@]}" 'bash -s' 2>&1 | { sed -n "/^$MARK\$/,\$p" | tail -n +2; }
+  status=${PIPESTATUS[1]}
+  if [ "$status" = 255 ]; then
+    note "ssh to '$C2V_HOST' failed. Check: ssh -o BatchMode=yes $C2V_HOST 'echo ok' (docs/setup.md, section 2)"
+  fi
+  return "$status"
+}
+
+# --- push -------------------------------------------------------------------
+
+crlf_check() {
+  # Linux runs these files. A CRLF shebang or Tcl line fails without a word.
+  # Git Bash turns $'\r' into an empty string (which matches every file), so
+  # let grep's own regex engine spell the CR where it can (GNU: -P). BSD grep
+  # (macOS) has no -P, but its bash keeps $'\r' intact.
+  local bad pat=(-P '\r') rc=0
+  grep -P '' /dev/null 2>/dev/null || rc=$?
+  [ $rc -le 1 ] || pat=($'\r')
+  bad=$(cd "$ROOT" && grep -rlIU "${pat[@]}" "$@" --exclude-dir=build --exclude-dir=__pycache__ 2>/dev/null || true)
+  if [ -n "$bad" ]; then
+    echo "c2v: CRLF line endings - not pushed. Convert these to LF (the repo's .gitattributes keeps them LF):" >&2
+    echo "$bad" | sed 's/^/  /' >&2
+    exit 1
+  fi
+}
+
+cmd_push() {
+  load_site
+  local paths=(flow site) d
+  for d in "$@"; do check_design "$d"; paths+=("designs/$d"); done
+  [ -f "$ROOT/site/pdk.sh" ] || note "warning: no site/pdk.sh yet - the flow stages will refuse to run"
+  crlf_check "${paths[@]}"
+  # Sources only, structurally: a design's outputs all live in its build/,
+  # which is never sent, so a stale copy pulled home can never overwrite a
+  # fresh result on the server.
+  (cd "$ROOT" && tar -cz --exclude='designs/*/build' --exclude='__pycache__' --exclude='*.pyc' \
+                       --exclude='site/discovery.txt' "${paths[@]}") |
+    "${SSH[@]}" "mkdir -p $C2V_REMOTE && tar -C $C2V_REMOTE -xzmf -" > /dev/null 2>&1 ||
+    die "push failed (ssh -o BatchMode=yes $C2V_HOST 'echo ok' must work first)"
+  echo "pushed: ${paths[*]} -> $C2V_HOST:~/$C2V_REMOTE"
+}
+
+# --- run / status / wait / log / stop -------------------------------------
+
+expand_stages() {
+  local s list=()
+  for s in "$@"; do
+    case $s in
+      all)     list+=(sim_rtl syn sim_syn pnr sim_pnr snap oa lvs drc pex) ;;
+      front)   list+=(sim_rtl syn sim_syn) ;;
+      impl)    list+=(syn sim_syn pnr sim_pnr) ;;
+      signoff) list+=(oa lvs drc pex) ;;
+      *) [[ " $STAGES " == *" $s "* ]] || die "unknown stage '$s' (stages: $STAGES)"; list+=("$s") ;;
+    esac
+  done
+  echo "${list[*]}"
+}
+
+cmd_run() {
+  local push=1 args=() envs=""
+  for a in "$@"; do
+    if [ "$a" = --no-push ]; then push=0
+    elif [[ $a =~ ^[A-Z][A-Z0-9_]*=[^\ \'\"\;\&\|\$\`]*$ ]]; then envs="$envs $a"   # NAME=value overrides
+    else args+=("$a"); fi
+  done
+  set -- "${args[@]}"
+  [ $# -ge 2 ] || die "usage: c2v run <design> <stage...> [NAME=value...]"
+  local d=$1; shift
+  check_design "$d"
+  local stages; stages=$(expand_stages "$@")
+  load_site
+  [ $push = 1 ] && cmd_push "$d" > /dev/null
+  remote <<EOF
+b=designs/$d/build; mkdir -p \$b/jobs
+if [ -f \$b/jobs/pid ] && kill -0 \$(cat \$b/jobs/pid) 2>/dev/null; then
+  echo "busy: job \$(cat \$b/jobs/current) is still running (c2v status $d, or c2v stop $d)"; exit 3
+fi
+id=\$(date +%Y%m%d-%H%M%S)
+echo "\$id $stages" > \$b/jobs/current
+setsid nohup env$envs bash flow/run.sh $d $stages > \$b/jobs/\$id.log 2>&1 < /dev/null &
+echo \$! > \$b/jobs/pid
+echo "started job \$id on \$(hostname): $stages${envs:+  (with$envs)}"
+echo "follow it with: c2v status $d   |   c2v wait $d   |   c2v log $d job"
+EOF
+}
+
+cmd_status() {
+  [ $# -ge 1 ] || die "usage: c2v status <design> [--json]"
+  local d=$1 json=${2:-}
+  check_design "$d"; load_site
+  if [ "$json" = --json ]; then
+    remote <<EOF
+b=designs/$d/build; first=1; echo "["
+for s in $STAGES; do f=\$b/status/\$s.json; [ -f \$f ] || continue
+  [ \$first = 1 ] || echo ","; first=0; cat \$f; done
+echo "]"
+EOF
+    return
+  fi
+  remote <<EOF
+b=designs/$d/build
+[ -d \$b ] || { echo "$d: nothing built on the server yet"; exit 0; }
+if [ -f \$b/jobs/pid ] && kill -0 \$(cat \$b/jobs/pid) 2>/dev/null; then
+  echo "job \$(cat \$b/jobs/current | cut -d' ' -f1): RUNNING  (stages: \$(cut -d' ' -f2- \$b/jobs/current))"
+elif [ -f \$b/jobs/current ]; then
+  echo "job \$(cut -d' ' -f1 \$b/jobs/current): finished  (stages: \$(cut -d' ' -f2- \$b/jobs/current))"
+fi
+for s in $STAGES; do
+  [ -f \$b/status/\$s ] && printf '  %-8s %s\n' "\$s" "\$(head -1 \$b/status/\$s)"
+done
+true
+EOF
+}
+
+job_running() {
+  remote <<EOF
+b=designs/$1/build
+[ -f \$b/jobs/pid ] && kill -0 \$(cat \$b/jobs/pid) 2>/dev/null && echo yes || echo no
+EOF
+}
+
+cmd_wait() {
+  [ $# -ge 1 ] || die "usage: c2v wait <design> [seconds]"
+  local d=$1 limit=${2:-540} t=0 step=${C2V_POLL:-20}
+  check_design "$d"; load_site
+  while [ "$(job_running "$d")" = yes ]; do
+    if [ $t -ge "$limit" ]; then
+      cmd_status "$d"
+      echo "still running after ${limit}s - call 'c2v wait $d' again"
+      return 124
+    fi
+    sleep "$step"; t=$((t + step))
+  done
+  cmd_status "$d"
+}
+
+cmd_log() {
+  [ $# -ge 2 ] || die "usage: c2v log <design> <stage|job> [lines] [grep-pattern]"
+  local d=$1 s=$2 n=${3:-60} pat=${4:-}
+  check_design "$d"; load_site
+  local pq; pq=$(printf '%q' "$pat")
+  remote <<EOF
+b=designs/$d/build
+if [ "$s" = job ]; then f=\$b/jobs/\$(cut -d' ' -f1 \$b/jobs/current 2>/dev/null).log; else f=\$b/log/$s.log; fi
+[ -f "\$f" ] || { echo "no log \$f"; exit 1; }
+echo "== \$f"
+if [ -n $pq ]; then grep -n -E -- $pq "\$f" | tail -n $n; else tail -n $n "\$f"; fi
+EOF
+}
+
+cmd_stop() {
+  [ $# -ge 1 ] || die "usage: c2v stop <design>"
+  check_design "$1"; load_site
+  remote <<EOF
+b=designs/$1/build
+if [ -f \$b/jobs/pid ] && kill -0 \$(cat \$b/jobs/pid) 2>/dev/null; then
+  kill -- -\$(cat \$b/jobs/pid) 2>/dev/null || kill \$(cat \$b/jobs/pid); echo stopped
+else echo "no job running"; fi
+EOF
+}
+
+# --- pull / clean -----------------------------------------------------------
+
+cmd_pull() {
+  [ $# -ge 1 ] || die "usage: c2v pull <design> [--out] [--wave] [path...]"
+  local d=$1; shift
+  check_design "$d"; load_site
+  local want="status rpt log img" extra=""
+  for a in "$@"; do
+    case $a in
+      --out)  want="$want out" ;;
+      --wave) want="$want wave" ;;
+      *)      extra="$extra $a" ;;
+    esac
+  done
+  local dest="$ROOT/designs/$d/build"
+  mkdir -p "$dest"
+  # Large or binary leftovers stay on the server unless asked for by path:
+  # Innovus databases, raw GDS (the .gds.gz comes home), PVS databases.
+  remote <<EOF | base64 -d | tar -C "$dest" -xzf -
+cd designs/$d/build 2>/dev/null || exit 1
+list=""; for p in $want $extra; do [ -e "\$p" ] && list="\$list \$p"; done
+[ -n "\$list" ] || exit 1
+tar -cz --exclude='*.db' --exclude='*.dat' --exclude='out/*.gds' \$list | base64
+EOF
+  echo "pulled into designs/$d/build: $want$extra"
+}
+
+cmd_clean() {
+  [ $# -ge 1 ] || die "usage: c2v clean <design> [stage]"
+  local d=$1 s=${2:-}
+  check_design "$d"; load_site
+  if [ -n "$s" ]; then
+    expand_stages "$s" > /dev/null
+    remote <<EOF
+rm -rf designs/$d/build/work/$s designs/$d/build/status/$s designs/$d/build/status/$s.json && echo "cleaned $s"
+EOF
+  else
+    remote <<EOF
+b=designs/$d/build
+if [ -f \$b/jobs/pid ] && kill -0 \$(cat \$b/jobs/pid) 2>/dev/null; then echo "a job is running; c2v stop $d first"; exit 3; fi
+rm -rf \$b && echo "removed ~/$C2V_REMOTE/\$b"
+EOF
+  fi
+}
+
+# --- setup ------------------------------------------------------------------
+
+cmd_init() {
+  mkdir -p "$ROOT/site"
+  local made=0
+  if [ ! -f "$ROOT/site/site.env" ]; then cp "$ROOT/site/site.env.example" "$ROOT/site/site.env"; made=1; echo "created site/site.env"; fi
+  if [ ! -f "$ROOT/site/pdk.sh" ];   then cp "$ROOT/site/pdk.sh.example"   "$ROOT/site/pdk.sh";   made=1; echo "created site/pdk.sh"; fi
+  [ $made = 1 ] || echo "site/site.env and site/pdk.sh already exist"
+  echo "next: edit site/site.env (C2V_HOST, C2V_REMOTE), then 'c2v doctor'"
+}
+
+cmd_doctor() {
+  local ok=1
+  echo "== local"
+  for t in bash ssh tar base64 sed; do
+    if command -v $t > /dev/null; then printf '  ok   %s\n' $t; else printf '  MISS %s\n' $t; ok=0; fi
+  done
+  local py; py=$(command -v python3 || command -v python || true)
+  if [ -n "$py" ] && "$py" -c 'import sys; sys.exit(sys.version_info < (3, 8))' 2>/dev/null; then
+    printf '  ok   python (%s)\n' "$("$py" --version 2>&1)"
+    for m in mcp gdstk matplotlib; do
+      if "$py" -c "import $m" 2>/dev/null; then printf '  ok   python: %s\n' $m
+      else printf '  opt  python: %s missing (pip install -r requirements.txt)\n' $m; fi
+    done
+  else
+    printf '  opt  python 3.8+ not found (needed only for the MCP server and the local plots)\n'
+  fi
+  echo "== site"
+  if [ ! -f "$ROOT/site/site.env" ]; then echo "  MISS site/site.env (run: c2v init)"; exit 1; fi
+  load_site
+  printf '  ok   host %s, remote ~/%s\n' "$C2V_HOST" "$C2V_REMOTE"
+  if [ -f "$ROOT/site/pdk.sh" ]; then echo "  ok   site/pdk.sh"; else echo "  MISS site/pdk.sh (run: c2v init, then fill it in - docs/pdk-profile.md)"; ok=0; fi
+  echo "== ssh"
+  if out=$("${SSH[@]}" 'echo c2v-ok' 2>&1) && [[ $out == *c2v-ok* ]]; then
+    echo "  ok   ssh -o BatchMode=yes $C2V_HOST"
+  else
+    echo "  FAIL ssh -o BatchMode=yes $C2V_HOST - set up a key first (docs/setup.md, section 2)"
+    echo "$out" | tail -3 | sed 's/^/       /'
+    exit 1
+  fi
+  echo "== server"
+  cmd_push > /dev/null
+  remote < "$ROOT/flow/server/doctor.sh" || ok=0
+  [ $ok = 1 ] && echo "doctor: all required checks passed" || { echo "doctor: some checks failed (see above)"; return 1; }
+}
+
+cmd_discover() {
+  load_site
+  cmd_push > /dev/null
+  local args; args=$(printf '%q ' "$@")
+  { echo "set -- $args"; cat "$ROOT/flow/server/discover.sh"; } | remote > "$ROOT/site/discovery.txt"
+  echo "wrote site/discovery.txt ($(wc -l < "$ROOT/site/discovery.txt") lines). Use it to fill in site/pdk.sh."
+}
+
+cmd_new() {
+  [ $# -ge 1 ] || die "usage: c2v new <design>"
+  local d=$1
+  [[ $d =~ ^[A-Za-z][A-Za-z0-9_]*$ ]] || die "design name: letters, digits and _ only, starting with a letter"
+  [ -e "$ROOT/designs/$d" ] && die "designs/$d already exists"
+  cp -r "$ROOT/flow/template" "$ROOT/designs/$d"
+  find "$ROOT/designs/$d" -type f | while read -r f; do
+    sed -i "s/__TOP__/$d/g" "$f"
+    case $f in *__TOP__*) mv "$f" "${f//__TOP__/$d}";; esac
+  done
+  echo "created designs/$d:"; (cd "$ROOT/designs/$d" && find . -type f | sort | sed 's|^\./|  |')
+}
+
+cmd_list() {
+  echo "local:"; ls "$ROOT/designs" 2>/dev/null | sed 's/^/  /'
+  load_site
+  echo "on $C2V_HOST:"; remote <<'EOF'
+ls designs 2>/dev/null | sed 's/^/  /'
+EOF
+}
+
+cmd_sh() {
+  [ $# -ge 1 ] || die "usage: c2v sh '<command>'"
+  load_site
+  printf '%s\n' "$*" | remote
+}
+
+# --- main -------------------------------------------------------------------
+
+cmd=${1:-help}; shift || true
+case $cmd in
+  help|-h|--help) usage ;;
+  version|--version) echo "c2v $C2V_VERSION" ;;
+  init)     cmd_init "$@" ;;
+  doctor)   cmd_doctor "$@" ;;
+  discover) cmd_discover "$@" ;;
+  new)      cmd_new "$@" ;;
+  list)     cmd_list "$@" ;;
+  push)     cmd_push "$@" ;;
+  run)      cmd_run "$@" ;;
+  status)   cmd_status "$@" ;;
+  wait)     cmd_wait "$@" ;;
+  log)      cmd_log "$@" ;;
+  stop)     cmd_stop "$@" ;;
+  pull)     cmd_pull "$@" ;;
+  clean)    cmd_clean "$@" ;;
+  sh)       cmd_sh "$@" ;;
+  *) die "unknown command '$cmd' (c2v help)" ;;
+esac

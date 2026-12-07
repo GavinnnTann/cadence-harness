@@ -1,0 +1,12 @@
+xrun(64): 23.03-s004: (c) Copyright 1995-2023 Cadence Design Systems, Inc.
+TOOL:	xrun(64)	23.03-s004: Started on Dec 07, 2026 at 14:31:39 +08
+	Annotating SDF timing data:
+	Annotation completed with 0 Errors and 180 Warnings
+	SDF statistics: 
+		 No. of Pathdelays = 321     	 No. of Disabled Pathdelays = 0        Annotated = 78.50% (252/321) 
+		 No. of Tchecks    = 266     	 No. of Disabled Tchecks    = 0        Annotated = 29.32% (78/266) 
+TB PASS: 200 vectors
+TOOL:	xrun(64)	23.03-s004: Exiting on Dec 07, 2026 at 14:31:40 +08  (total: 00:00:01)
+xmelab: *W,SDFNEP: Unable to annotate to non-existent path (IOPATH (posedge C) QN) of instance tb_gcd.dut.\a_reg[7]  of module DFC3 </home/user/c2v_work/designs/gcd/build/out/gcd_pnr.sdf, line 326>.
+xmelab: *W,SDFNEP: Unable to annotate to non-existent path (IOPATH (posedge C) Q) of instance tb_gcd.dut.\a_reg[7]  of module DFC3 </home/user/c2v_work/designs/gcd/build/out/gcd_pnr.sdf, line 327>.
+xmelab: *W,SDFNET: Unable to annotate to non-existent timing check (RECREM (posedge RN) (posedge C) (0.001) (0.86)) of instance tb_gcd.dut.\a_reg[7]  of module DFC3 </home/user/c2v_work/designs/gcd/build/out/gcd_pnr.sdf, line 333>.

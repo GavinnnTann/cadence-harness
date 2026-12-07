@@ -1,0 +1,8 @@
+[INFO] site hook: site/hooks/oa_init.sh
+[INFO] ams start-up files written
+[INFO]: rebound 0 CORELIB instances to their layout view
+[INFO]: labelled 29 signal pins, made 2 supply pins
+[INFO] GDS: out/gcd.gds (248 kB)
+[INFO] views: layout schematic symbol 
+/home/user/c2v_work/designs/gcd/build/img/oa_layout.png
+/home/user/c2v_work/designs/gcd/build/img/oa_layout_zoom.png

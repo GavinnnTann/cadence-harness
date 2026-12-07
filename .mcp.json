@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "c2v": {
+      "type": "stdio",
+      "command": "python",
+      "args": ["mcp/c2v_mcp.py"],
+      "env": {}
+    }
+  }
+}

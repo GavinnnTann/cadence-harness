@@ -1,0 +1,11 @@
+{
+  "recommendations": [
+    "anthropic.claude-code",
+    "openai.chatgpt",
+    "mshr-h.veriloghdl",
+    "chipsalliance.verible",
+    "surfer-project.surfer",
+    "herbertagosto.skillherb",
+    "rashwell.tcl"
+  ]
+}

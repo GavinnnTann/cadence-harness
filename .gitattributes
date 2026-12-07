@@ -1,0 +1,6 @@
+# The server runs these files on Linux: a CRLF shebang or Tcl line fails
+# silently there. Keep every text file LF on every platform.
+* text=auto eol=lf
+*.png binary
+*.gds binary
+*.gz  binary

@@ -1,0 +1,39 @@
+##############################################################################################################
+#####  
+#####                                         PVS LVS COMPARISON
+#####  
+#####  Version                       :   22.20.005-s504
+#####  NVN Run Start                 :   Mon Dec  7 14:35:39 2026
+#####  ERC Summary File              :   result.sum
+#####  Extraction Report File        :   gcd.lvs.rep
+#####  Comparison Report File        :   gcd.lvs.rep.cls
+#####  Top Cell                      :   gcd  <vs>  gcd
+#####  
+#####  Run Result                    :   MATCH
+#####  
+#####  Run Summary                   :   [WARN]  Inconsistent models
+#####                                :   [INFO]  ERC Results: Empty
+#####                                :   [INFO]  Extraction Clean
+#####  
+#####  Layout Design                 :   /home/user/c2v_work/designs/gcd/build/out/gcd.gds (GDSII)
+#####  Layout File                   :   svdb/gcd.net (cdl)
+#####  Schematic File                :   cdl/gcd_lvs.cdl (cdl)
+#####  Rules File                    :   /home/user/c2v_work/designs/gcd/build/work/lvs/lvs.pvl
+#####  Pin Swap File                 :   gcd.lvs.rep.cps
+#####  
+#####  Extraction CPU Time           :   0h 0m 1s - (1s)
+#####  Extraction Exec Time          :   0h 0m 6s - (6s)
+#####  Extraction Peak Memory Usage  :   28.00MB
+#####  NVN CPU Time                  :   0h 0m 0s - (0s)                 
+#####  NVN Exec Time                 :   0h 0m 1s - (1s)                 
+#####  NVN Peak Memory Usage         :   278.71MB
+#####  LVS Total CPU Time            :   0h 0m 1s - (1s)                 
+#####  LVS Total Exec Time           :   0h 0m 7s - (7s)                 
+#####  LVS Total Peak Memory Usage   :   278.71MB
+#####  
+##############################################################################################################
+
+
+##############################################################################################################
+#
+#                                             

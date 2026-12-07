@@ -1,0 +1,20 @@
+{
+  "version": "2.0.0",
+  "windows": {
+    "options": { "shell": { "executable": "C:\Program Files\Git\bin\bash.exe", "args": ["-c"] } }
+  },
+  "inputs": [
+    { "id": "design", "type": "promptString", "description": "Design (folder under designs/)", "default": "gcd" },
+    { "id": "stages", "type": "pickString", "description": "Stages",
+      "options": ["all", "front", "impl", "signoff", "spectre", "sim_rtl", "syn", "pnr", "snap", "oa", "lvs", "drc", "pex"],
+      "default": "all" }
+  ],
+  "tasks": [
+    { "label": "c2v: doctor", "type": "shell", "command": "bin/c2v doctor", "problemMatcher": [] },
+    { "label": "c2v: run stages", "type": "shell", "command": "bin/c2v run ${input:design} ${input:stages} && bin/c2v wait ${input:design} 3000", "problemMatcher": [] },
+    { "label": "c2v: status", "type": "shell", "command": "bin/c2v status ${input:design}", "problemMatcher": [] },
+    { "label": "c2v: pull + report", "type": "shell", "command": "bin/c2v pull ${input:design} && python tools/c2v_report.py ${input:design}", "problemMatcher": [] },
+    { "label": "c2v: stop", "type": "shell", "command": "bin/c2v stop ${input:design}", "problemMatcher": [] },
+    { "label": "c2v: tests", "type": "shell", "command": "python -m pytest -q tests", "problemMatcher": [] }
+  ]
+}
