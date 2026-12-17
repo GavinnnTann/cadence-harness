@@ -1,9 +1,9 @@
-# cadence2vscode
+# cadence-harness
 
 **Describe a digital block in plain language. Your AI agent carries it from
 RTL to an LVS-clean, extracted layout on your Cadence server, from VS Code.**
 
-cadence2vscode is a repository you clone. It turns Claude Code or Codex into
+cadence-harness is a repository you clone. It turns Claude Code or Codex into
 a Cadence flow engineer. The agent writes the spec, the RTL, a Python golden
 model and a self-checking testbench. Then it drives Xcelium, Genus, Innovus,
 Virtuoso, PVS, Quantus and Spectre on a remote Linux server over SSH, and
@@ -61,11 +61,11 @@ checkable. This repo is that harness:
 ## Quick start
 
 ```bash
-git clone https://github.com/GavinnnTann/cadence2vscode && cd cadence2vscode
+git clone https://github.com/GavinnnTann/cadence-harness && cd cadence-harness
 code .                       # open in VS Code with Claude Code or Codex
 ```
 
-Then ask your agent: **"Set up cadence2vscode for my server."** It follows
+Then ask your agent: **"Set up cadence-harness for my server."** It follows
 [docs/setup.md](docs/setup.md), and you type your password exactly once,
 to install an SSH key. Or do it by hand:
 
@@ -153,7 +153,7 @@ and cell names, and scrubbed test fixtures.
 
 ChatEDA and MCP4EDA drive open-source flows (OpenROAD, Yosys). Cadence's and
 Synopsys's own agents live inside their tools. SiliCAD's Analog_MCP drives an
-analog Virtuoso flow over SSH. cadence2vscode is a free,
+analog Virtuoso flow over SSH. cadence-harness is a free,
 bring-your-own-agent template for the licensed digital Cadence flow that
 universities and companies already run. [docs/integrations.md](docs/integrations.md)
 lists MCP servers and tools that work well alongside it (waveform MCPs,

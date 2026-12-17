@@ -1,6 +1,6 @@
 # Other tools and MCP servers worth knowing
 
-cadence2vscode deliberately needs nothing on the server beyond the Cadence
+cadence-harness deliberately needs nothing on the server beyond the Cadence
 tools: everything is batch mode over SSH, and the agent runs locally. The
 projects below can add to that. They were surveyed in December 2026; check
 each one's status before you rely on it.
@@ -65,7 +65,7 @@ Verible (`chipsalliance.verible`), Surfer (`surfer-project.surfer`), SKILL
 [MCP server](https://github.com/The-OpenROAD-Project/OpenROAD-MCP),
 LibreLane/OpenLane, and [MCP4EDA](https://github.com/NellyW8/MCP4EDA)
 (Yosys, Icarus, OpenLane and KLayout) are the open counterparts.
-cadence2vscode targets the licensed Cadence flow that universities and
+cadence-harness targets the licensed Cadence flow that universities and
 companies already run.
 
 ## Related work
@@ -73,6 +73,6 @@ companies already run.
 - ChatEDA ([arXiv 2308.10204](https://arxiv.org/abs/2308.10204)): an LLM
   driving OpenROAD. MCP4EDA ([arXiv 2507.19570](https://arxiv.org/abs/2507.19570)).
 - Vendor agents: Cadence's ChipStack / JedAI agents and Synopsys
-  AgentEngineer are commercial, in-tool agents. cadence2vscode is a free,
+  AgentEngineer are commercial, in-tool agents. cadence-harness is a free,
   bring-your-own-agent template for the tools you already license, and
   doesn't compete with them.

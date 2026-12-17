@@ -1,6 +1,6 @@
 ---
 name: c2v-report
-description: Show the user what a cadence2vscode run produced - pull the results, look at the layout and waveform pictures, write designs/<d>/build/REPORT.md with every verdict and key number, and summarize it honestly. Use when a run finishes, when the user asks "how did it go", for numbers (area, timing, power), or for pictures of the layout.
+description: Show the user what a cadence-harness run produced - pull the results, look at the layout and waveform pictures, write designs/<d>/build/REPORT.md with every verdict and key number, and summarize it honestly. Use when a run finishes, when the user asks "how did it go", for numbers (area, timing, power), or for pictures of the layout.
 ---
 
 # c2v-report

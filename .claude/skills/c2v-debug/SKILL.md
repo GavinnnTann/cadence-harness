@@ -1,6 +1,6 @@
 ---
 name: c2v-debug
-description: Diagnose a cadence2vscode stage that did not PASS, or a run that hangs - read the verdict, find the first real error in the tool log, check the known traps, fix the source and rerun from the failed stage. Use whenever c2v status shows FAIL, WARN or STALE, a job runs far longer than usual, or the user reports a broken run.
+description: Diagnose a cadence-harness stage that did not PASS, or a run that hangs - read the verdict, find the first real error in the tool log, check the known traps, fix the source and rerun from the failed stage. Use whenever c2v status shows FAIL, WARN or STALE, a job runs far longer than usual, or the user reports a broken run.
 ---
 
 # c2v-debug

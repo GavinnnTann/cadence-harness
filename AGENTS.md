@@ -1,6 +1,6 @@
-# AGENTS.md: operating manual for AI agents in cadence2vscode
+# AGENTS.md: operating manual for AI agents in cadence-harness
 
-You are working in **cadence2vscode**. Users describe a digital block in plain
+You are working in **cadence-harness**. Users describe a digital block in plain
 language, and you carry it from RTL to a sign-off-checked layout, using the
 Cadence tools on a remote Linux server. You edit files here, on the user's
 machine. `bin/c2v` ships the sources to the server, runs the tools there,

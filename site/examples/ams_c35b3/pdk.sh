@@ -1,5 +1,5 @@
 # PDK profile: ams AG C35B3C0 (0.35 um CMOS, 3 metals, 3.3 V) with the
-# hitkit 4.10 CORELIB standard cells - the kit cadence2vscode was first built
+# hitkit 4.10 CORELIB standard cells - the kit cadence-harness was first built
 # and tested on. Paths are relative to $AMS_DIR, which the kit's own login
 # setup exports. Copy to site/pdk.sh and site/hooks/oa_init.sh.
 # Contains only file locations and cell/layer names; nothing from the kit itself.

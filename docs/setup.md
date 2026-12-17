@@ -3,7 +3,7 @@
 You do this once per machine and server. It takes about 15 minutes, most of
 it waiting for the example to run. Your agent can do every step except
 typing your password (the `c2v-setup` skill): open the repo and say
-"set up cadence2vscode for my server".
+"set up cadence-harness for my server".
 
 ## 1. What you need
 
