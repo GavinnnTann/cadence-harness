@@ -12,7 +12,7 @@ need "$C2V_BUILD/out/$top.def"; need "$C2V_BUILD/out/${top}_pnr_lvs.v"
 rm -f "$C2V_BUILD/out/$top.gds" "$C2V_BUILD/out/$top.gds.gz" "$C2V_BUILD"/img/oa_*.png
 
 # --- 1. workspace ---------------------------------------------------------
-{ echo "-- cds.lib written by cadence2vscode (flow/stages/oa.sh)"
+{ echo "-- cds.lib written by cadence-harness (flow/stages/oa.sh)"
   [ -n "${PDK_CDS_LIB:-}" ] && echo "SOFTINCLUDE $PDK_CDS_LIB"
   for e in ${PDK_OA_LIBS:-}; do echo "DEFINE ${e%%=*} ${e#*=}"; done
   echo "DEFINE $lib ./$lib"

@@ -1,6 +1,6 @@
 # Working with an agent
 
-cadence2vscode is built to be driven in plain language. The agent reads
+cadence-harness is built to be driven in plain language. The agent reads
 `AGENTS.md` (Codex reads it directly; Claude Code through `CLAUDE.md`), picks
 up the skills in `.agents/skills/` or `.claude/skills/`, and uses `bin/c2v`
 or the `c2v` MCP server.
@@ -9,7 +9,7 @@ or the `c2v` MCP server.
 
 **Getting started**
 
-- "Set up cadence2vscode for my server `myeda`. The PDK is somewhere under `/cad/pdk`."
+- "Set up cadence-harness for my server `myeda`. The PDK is somewhere under `/cad/pdk`."
 - "Run the gcd example end to end and show me the layout."
 
 **New designs**

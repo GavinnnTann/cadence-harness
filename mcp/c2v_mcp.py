@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""cadence2vscode MCP server: the c2v operations as MCP tools, for any agent
+"""cadence-harness MCP server: the c2v operations as MCP tools, for any agent
 that speaks MCP (Claude Code via .mcp.json, Codex via .codex/config.toml, ...).
 
 Each tool runs bin/c2v (bash) and returns its output; `status` returns the

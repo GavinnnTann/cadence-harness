@@ -1,5 +1,5 @@
 # Codex project config (loaded when you trust this project). Registers the
-# cadence2vscode MCP server. Needs `pip install -r requirements.txt`.
+# cadence-harness MCP server. Needs `pip install -r requirements.txt`.
 # If your Codex does not load project config, copy this table into
 # ~/.codex/config.toml and make the path in `args` absolute.
 [mcp_servers.c2v]

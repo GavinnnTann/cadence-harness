@@ -1,6 +1,6 @@
 ---
 name: c2v-setup
-description: First-time setup of cadence2vscode on a machine or a new Cadence server - SSH key and host alias, site/site.env, surveying the server (c2v discover), writing the PDK profile site/pdk.sh, and proving it with c2v doctor and the gcd example. Use when c2v doctor fails, when site/ is missing, or when the user moves to another server or PDK.
+description: First-time setup of cadence-harness on a machine or a new Cadence server - SSH key and host alias, site/site.env, surveying the server (c2v discover), writing the PDK profile site/pdk.sh, and proving it with c2v doctor and the gcd example. Use when c2v doctor fails, when site/ is missing, or when the user moves to another server or PDK.
 ---
 
 # c2v-setup
